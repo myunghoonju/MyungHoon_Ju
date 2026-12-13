@@ -33,6 +33,8 @@ plugins:
 exclude:
   - docs/
   - README.md
+  - AGENTS.md
+  - CLAUDE.md
   - harness/
 
 collections:

@@ -12,10 +12,11 @@ date: "2026-12-13"
   - OrbStack Kubernetes 활성화 (context `orbstack`, 노드 v1.36.5+orb1 Ready)
   - Jenkins 컨테이너에서 `https://k8s.orb.local:26443` 접속 확인 (API 서버 인증서 SAN에 `k8s.orb.local` 포함)
   - 학습 계획(이 문서) 작성
+  - OrbStack "Use domain in kubeconfig" 켬. server 주소 `https://k8s.orb.local:26443`, Mac과 컨테이너 양쪽에서 `kubectl get nodes` 확인
+  - `cicd-practice-lab`의 Mac용 스크립트와 Jenkinsfile을 `--context orbstack`으로 변경, `docker-compose.yml`의 `extra_hosts` 제거 (Windows용 `*.ps1`, README, TROUBLESHOOTING은 강의 원문 비교용으로 유지. Jenkins credential ID `kubeconfig-docker-desktop`도 강의와 맞추려고 유지)
+  - 섹션 2 완료: Jenkins 기동, `verify.sh` 통과, ArgoCD 설치(Pod 7개 Running), ArgoCD admin 비밀번호를 admin123!로 변경, ArgoCD UI는 https://argocd-server.argocd.svc.cluster.local 로 접속, GitHub private 저장소 `product-service`, `product-service-manifests` 생성
 - 다음 할 일
-  1. OrbStack 설정에서 "Use domain in kubeconfig" 켜고 `~/.kube/config`의 server 주소 확인
-  2. `cicd-practice-lab`의 `--context docker-desktop`을 `orbstack`으로 변경 (아래 "OrbStack 적용 사항" 참고)
-  3. 섹션 2 실습: `infra/setup-mac.sh` → `infra/argocd/install-argocd.sh`
+  1. 섹션 3: `product-service` 이미지 빌드, `<내계정>`을 `myunghoonju`로 치환, 두 저장소에 초기 push
 - 막힌 부분: 없음
 
 ## 개요
@@ -44,7 +45,7 @@ date: "2026-12-13"
 | Jenkins | admin | admin123! | 관리자 |
 | Jenkins | dev1 | dev12345! | 개발자 (승인 권한 없음) |
 | Jenkins | release-mgr | release12345! | staging/production 배포 승인 |
-| ArgoCD | admin | `argocd-initial-admin-secret`에서 조회 | 설치마다 달라짐 |
+| ArgoCD | admin | admin123! | 설치 직후 초기 비밀번호(`argocd-initial-admin-secret`)에서 UI로 변경 |
 
 GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않는다.
 
@@ -59,6 +60,7 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
 | Jenkins 컨테이너 → K8s API | `kubernetes.docker.internal` + `extra_hosts` | `k8s.orb.local` (OrbStack "Use domain in kubeconfig" 켜기) |
 | 클러스터 활성화 | Docker Desktop > Settings > Kubernetes | OrbStack > Settings > Kubernetes > Enable, 또는 `orb start k8s` |
 | 정리 명령 | `kubectl --context docker-desktop delete ns ...` | `kubectl --context orbstack delete ns ...` |
+| 클러스터 서비스 접속 (ArgoCD UI 등) | `kubectl port-forward svc/argocd-server -n argocd 8443:443` 후 https://localhost:8443 | port-forward 없이 https://argocd-server.argocd.svc.cluster.local (`<서비스>.<네임스페이스>.svc.cluster.local`). 해석이 안 되면 ClusterIP로 직접 접속 |
 
 결정 이유:
 
@@ -68,7 +70,7 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
 
 확인할 것:
 
-- [ ] 도메인 옵션을 켠 뒤 kubeconfig의 server 주소와 포트
+- [x] 도메인 옵션을 켠 뒤 kubeconfig의 server 주소와 포트: `https://k8s.orb.local:26443`
 - [ ] OrbStack Kubernetes가 `docker build`로 만든 로컬 이미지를 registry 없이 바로 쓰는지 (섹션 3, 4에서 `imagePullPolicy` 확인)
 
 ## 새 머신에서 환경 재현
@@ -79,10 +81,29 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
 4. `cd infra && bash setup-mac.sh` (`.env`의 `KUBE_CONFIG_PATH`는 스크립트가 다시 만든다)
 5. `bash argocd/install-argocd.sh`, 섹션 7 이후면 `bash argocd/install-argo-rollouts.sh`
 6. 직접 다시 만들어야 하는 것 (값은 기록하지 않음)
-   - GitHub PAT (`product-service-manifests` write 권한, `repo` 스코프)
-   - Jenkins Credentials: `gitops-repo-cred` (GitHub 사용자명 + PAT), `kubeconfig-docker-desktop` (kubeconfig 파일)
-   - ArgoCD에 Private 저장소를 쓴다면 Settings > Repositories 등록
+   - GitHub PAT: Fine-grained면 두 저장소 선택 + Contents Read and write, Classic이면 `repo` 스코프. 토큰 하나로 Jenkins와 ArgoCD 모두 사용
+   - Jenkins Credentials: `gitops-repo-cred` (GitHub 사용자명 + PAT), `kubeconfig-docker-desktop` (kubeconfig 파일). Pipeline SCM(`product-service`)에도 같은 사용자명 + PAT 필요
+   - 저장소가 private이므로 ArgoCD Settings > Repositories에 `product-service-manifests` 등록 필수
+   - ArgoCD admin 비밀번호를 UI에서 admin123!로 변경
 7. 이 문서의 "현재 상태 / 다음 할 일"에서 이어서 진행
+
+## 이어서 진행하는 방법 (다른 머신, 다른 에이전트)
+
+기준은 Git에 push된 Markdown 두 개다. 이 문서(진행 상태와 계획)와 `cicd-practice-lab/AGENTS.md`(에이전트 규칙). Claude 메모리 같은 로컬 기록은 다른 머신에서 보이지 않는다.
+
+1. 두 저장소를 같은 상위 폴더(예: `~/apps/`)에 clone하거나, 이미 있으면 `git pull`
+   - `https://github.com/myunghoonju/MyungHoon_Ju.git`
+   - `https://github.com/myunghoonju/cicd-practice-lab.git`
+2. 새 머신이면 위 "새 머신에서 환경 재현"을 먼저 진행
+3. `cicd-practice-lab` 폴더에서 에이전트를 열고 첫 메시지로 요청한다 (Claude Code는 `CLAUDE.md`를 통해 `AGENTS.md`를 읽는다. 웹 기반 에이전트는 GitHub URL로 읽게 한다)
+
+   ```
+   AGENTS.md를 읽고, 거기 적힌 plan.md의 "현재 상태 / 다음 할 일"을 확인해서
+   다음 실습 가이드를 정리해줘. 실습 명령은 내가 직접 실행한다.
+   ```
+
+4. 실습이 끝나면 에이전트가 이 문서의 반영안(현재 상태, 체크리스트)을 보여 주고, 승인받은 뒤 수정한다
+5. 커밋과 push는 사용자가 직접 한다. 다음 머신에서는 시작 전에 `git pull`
 
 ## 섹션 1: CI/CD와 GitOps (7강, 53분)
 
@@ -100,17 +121,18 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
 목표는 Jenkins와 ArgoCD가 같은 OrbStack 클러스터를 바라보게 만드는 것이다. Windows 실습(2-4, 2-5)은 건너뛴다.
 
 - [ ] [실습 2-1] 사전 SW 점검 (OrbStack, kubectl, git, JDK)
-- [ ] OrbStack "Use domain in kubeconfig" 켜기
-- [ ] 저장소의 `docker-desktop` 컨텍스트를 `orbstack`으로 변경, `docker-compose.yml`의 `extra_hosts` 정리
-- [ ] [실습 2-2] `infra/setup-mac.sh`로 Jenkins 기동, http://localhost:8080 접속
-- [ ] `bash infra/verify.sh`로 Jenkins 컨테이너 안에서 `kubectl cluster-info` 성공 확인
-- [ ] [실습 2-3] `infra/argocd/install-argocd.sh`로 ArgoCD 설치, port-forward 후 https://localhost:8443 접속
-- [ ] [실습 2-6] GitHub에 `product-service`, `product-service-manifests` 저장소 생성
+- [x] OrbStack "Use domain in kubeconfig" 켜기
+- [x] 저장소의 `docker-desktop` 컨텍스트를 `orbstack`으로 변경, `docker-compose.yml`의 `extra_hosts` 정리
+- [x] [실습 2-2] `infra/setup-mac.sh`로 Jenkins 기동, http://localhost:8080 접속
+- [x] `bash infra/verify.sh`로 Jenkins 컨테이너 안에서 `kubectl cluster-info` 성공 확인
+- [x] [실습 2-3] `infra/argocd/install-argocd.sh`로 ArgoCD 설치, https://argocd-server.argocd.svc.cluster.local 접속 (port-forward 불필요)
+- [x] ArgoCD admin 비밀번호를 admin123!로 변경
+- [x] [실습 2-6] GitHub에 `product-service`, `product-service-manifests` 저장소 생성 (private)
 
 **완료 기준**
 
-- [ ] Jenkins UI, ArgoCD UI 모두 로그인 가능
-- [ ] Jenkins 컨테이너와 Mac 양쪽에서 같은 클러스터의 노드가 보인다
+- [x] Jenkins UI, ArgoCD UI 모두 로그인 가능
+- [x] Jenkins 컨테이너와 Mac 양쪽에서 같은 클러스터의 노드가 보인다
 
 ## 섹션 3: 실습 예제 서비스 준비 (9강, 55분)
 
@@ -176,7 +198,7 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
 ## 섹션 8: 운영 고려사항과 트러블슈팅 (7강, 55분)
 
 - [ ] 저장소 `TROUBLESHOOTING.md` 1~9번 읽기
-- [ ] OrbStack 환경에서 새로 만난 문제를 이 문서 "트러블슈팅 기록"에 추가
+- [ ] OrbStack 환경에서 새로 만난 문제를 날짜별 기록에 정리
 
 ## 섹션 9: 종합 실습 (7강, 42분)
 
@@ -201,12 +223,6 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
   - Use domain in kubeconfig: kubeconfig 주소를 `k8s.orb.local`로 바꿔 컨테이너 안에서도 같은 kubeconfig를 쓰게 함
   - Additional certificate names: API 서버 인증서에 추가할 SAN (원격 IP나 도메인으로 접속할 때)
   - Kubelet Configuration: `KubeletConfiguration` YAML (maxPods, eviction 등). 보통 비워 둠
-
-## 트러블슈팅 기록
-
-| 날짜 | 증상 | 원인 | 해결 |
-| --- | --- | --- | --- |
-| 2026-12-13 | OrbStack에서 Kubernetes를 켰는데 `kubectl`이 `localhost:8080` 접속 실패 | 클러스터 기동 중이라 `~/.kube/config`가 아직 생성되지 않음 | 수십 초 뒤 `orbstack` 컨텍스트가 자동 생성됨 |
 
 ## 참고 자료
 
