@@ -3,13 +3,42 @@ title: "Spring Boot 4.2 학습 계획 및 주차별 체크리스트"
 date: "2026-12-13"
 ---
 
+## 현재 상태 / 다음 할 일
+
+> 이어서 진행하는 사람이나 에이전트는 이 섹션부터 읽는다. 실습할 때마다 갱신한다.
+
+- 마지막 갱신: 2026-12-13
+- 완료: 학습 계획(이 문서) 작성
+- 다음 할 일: 1주차 시작. practice 프로젝트를 Boot 4.2로 올리고 `RestClient.Builder` 빈 설정부터 진행
+- 막힌 부분: 없음
+
 ## 개요
 
 4주 동안 Spring Boot 4 세대의 핵심 기능을 익히고 4.2로 업그레이드할 준비를 마치는 계획이다.
 
 - 기준 버전: Spring Boot 4.2.0, Spring Framework 7.1, JDK 17 이상 (Boot 4의 JDK 최소 버전은 17)
 - 실습 환경: 기존 practice 프로젝트를 Boot 4.2로 올려, VirtualThreadApiController 같은 기존 HTTP 요청 코드를 직접 수정하며 학습. 기존 코드에 없는 기능만 start.spring.io 샘플로 보조. IntelliJ. 인프라는 AWS EC2 서버만 사용하고, 미들웨어(OTel Collector, Jaeger, RabbitMQ, Kafka)는 EC2에 직접 설치
+- 실습 저장소: [myunghoonju/practice](https://github.com/myunghoonju/practice) (로컬 `/Users/ju/apps/practice`)
+  - 시작 버전: Spring Boot 4.0.6, JDK 25 (Gradle toolchain)
+  - 대상 코드: `src/main/java/practice/others/thread/virtual/VirtualThreadApiController.java`, `src/main/java/practice/others/sping7/`
+  - 브랜치: `main`에서 사용자가 직접 작업한다. 에이전트는 commit, push를 하지 않는다.
+  - practice 저장소의 `CLAUDE.md`는 코딩테스트용이다. Boot 4.2 학습 계획과 상태는 이 문서에서만 관리한다.
 - 외부 HTTP 호출 대상: [JSONPlaceholder](https://jsonplaceholder.typicode.com/). 인증이 없고 호출 제한이 시간당 3,600,000회라 사실상 무제한이다. 응답은 0.2~0.6초다. 실패 케이스는 없는 리소스(`/posts/9999`)의 404로 재현한다. 기존 `sping7` 패키지도 같은 API를 쓴다.
+
+## 새 머신에서 환경 재현
+
+1. `git clone https://github.com/myunghoonju/practice.git`, IntelliJ로 열기 (JDK 25)
+2. 1~2주차는 로컬과 JSONPlaceholder만 있으면 된다.
+3. EC2: 아직 준비하지 않음. 3주차 시작 전에 준비하고 아래 표를 채운다. 접속 키, 비밀번호 같은 값은 적지 않고 이름만 적는다.
+
+| 항목 | 내용 |
+| --- | --- |
+| 인스턴스 (리전, 타입, OS) | 미정 |
+| 접속 방법 (SSH 키 이름, 보안 그룹) | 미정 |
+| OTel Collector / Jaeger 버전, 포트 | 미정 (3주차) |
+| RabbitMQ 버전, 포트 | 미정 (4주차) |
+| Kafka 버전, listeners 설정 | 미정 (4주차) |
+| 애플리케이션 쪽 엔드포인트 설정 위치 | 미정 |
 
 ## Road to GA 시리즈 (Boot 4.0 / Framework 7.0)
 
