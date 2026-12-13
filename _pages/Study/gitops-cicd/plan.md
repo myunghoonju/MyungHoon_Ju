@@ -95,6 +95,7 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
    - `https://github.com/myunghoonju/MyungHoon_Ju.git`
    - `https://github.com/myunghoonju/cicd-practice-lab.git`
 2. 새 머신이면 위 "새 머신에서 환경 재현"을 먼저 진행
+   - 같은 머신에서 다시 시작할 때는 OrbStack만 켜면 된다. Jenkins 컨테이너(`jenkins-k8s-lab`)는 `restart: unless-stopped`라 자동으로 시작되고, 직접 멈췄다면 OrbStack 앱에서 시작하거나 `docker start jenkins-k8s-lab`. 이미지에서 새로 실행하면 포트, 볼륨, 마운트가 빠지므로 안 된다. `docker compose up -d`는 compose 설정을 바꿨거나 컨테이너를 지웠을 때만, `--build`는 Dockerfile이나 plugins.txt를 바꿨을 때만 쓴다. `setup-mac.sh`는 `down -v`로 Jenkins 데이터를 지우므로 다시 실행하지 않는다
 3. `cicd-practice-lab` 폴더에서 에이전트를 열고 첫 메시지로 요청한다 (Claude Code는 `CLAUDE.md`를 통해 `AGENTS.md`를 읽는다. 웹 기반 에이전트는 GitHub URL로 읽게 한다)
 
    ```
