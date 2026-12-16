@@ -7,9 +7,16 @@ date: "2026-12-13"
 
 > 이어서 진행하는 사람이나 에이전트는 이 섹션부터 읽는다. 실습할 때마다 갱신한다.
 
-- 마지막 갱신: 2026-12-13
-- 완료: 학습 계획(이 문서) 작성
-- 다음 할 일: 1주차 시작. practice 프로젝트를 Boot 4.2로 올리고 `RestClient.Builder` 빈 설정부터 진행
+- 마지막 갱신: 2026-12-16
+- 완료: 학습 계획(이 문서) 작성, practice를 Boot 4.2.0으로 올림(커밋 `db7ba5b`), 컴파일 성공
+- 진행 중 (1주차 실습 첫 항목, practice에 커밋 전 변경 있음)
+  - 됨: `spring-boot-starter-restclient` 추가, `DirectPostService`가 `RestClient.Builder`를 주입받음, `application.yml`에 `spring.http.clients` 타임아웃 설정
+  - 확인함(12-16): `/direct/posts/1` 호출에서 read timeout 발생. `spring.http.clients` 값이 주입받은 `RestClient.Builder`에 적용된다.
+  - 됨(12-16): `read-timeout`을 `2s`로 되돌림, `RestClientCommonConfig`에 `RestClientCustomizer` 빈 작성(`X-Client-Name: practice`), HttpClient 5 헤더 로그(`org.apache.hc.client5.http.headers: debug`) 설정
+  - 확인함(12-16): 헤더 로그에서 JSONPlaceholder로 나가는 요청에 `X-Client-Name: practice`가 붙음. 이 헤더는 앱이 보내는 요청에 붙으므로 HTTPie가 받는 응답에는 보이지 않는다.
+  - 확인함(12-16): `ProxyConfig`도 `RestClient.Builder`를 주입받도록 바꾼 뒤 `/proxy/posts/1` 요청에 `X-Client-Name: practice`가 붙음. 1주차 실습 첫 항목 완료.
+- 세션 시작 시 먼저 보기: 같은 폴더의 `2026-12-16.md` (RestClient 구현 방식 비교)
+- 다음 할 일: 헤더 로그 설정을 지운다. 그다음 1주차 실습 두 번째 항목(`FakeClient`의 `Thread.sleep`을 `@HttpExchange` 인터페이스 호출로 교체)을 `talk()` 하나부터 시작한다.
 - 막힌 부분: 없음
 
 ## 개요
@@ -18,7 +25,7 @@ date: "2026-12-13"
 
 - 기준 버전: Spring Boot 4.2.0, Spring Framework 7.1, JDK 17 이상 (Boot 4의 JDK 최소 버전은 17)
 - 실습 환경: 기존 practice 프로젝트를 Boot 4.2로 올려, VirtualThreadApiController 같은 기존 HTTP 요청 코드를 직접 수정하며 학습. 기존 코드에 없는 기능만 start.spring.io 샘플로 보조. IntelliJ. 인프라는 AWS EC2 서버만 사용하고, 미들웨어(OTel Collector, Jaeger, RabbitMQ, Kafka)는 EC2에 직접 설치
-- 실습 저장소: [myunghoonju/practice](https://github.com/myunghoonju/practice) (로컬 `/Users/ju/apps/practice`)
+- 실습 저장소: [myunghoonju/practice](https://github.com/myunghoonju/practice) (로컬 경로는 머신마다 다름: `/Users/ju/apps/practice` 또는 `/Users/ju/Projects/practice`)
   - 시작 버전: Spring Boot 4.0.6, JDK 25 (Gradle toolchain)
   - 대상 코드: `src/main/java/practice/others/thread/virtual/VirtualThreadApiController.java`, `src/main/java/practice/others/sping7/`
   - 브랜치: `main`에서 사용자가 직접 작업한다. 에이전트는 commit, push를 하지 않는다.
@@ -117,7 +124,7 @@ Road to GA 이후의 흐름은 세 가지로 정리된다.
 
 **실습**
 
-- [ ] practice 프로젝트를 Boot 4.2로 올리고 `RestClient.Builder` 빈과 `RestClientCustomizer`로 공통 헤더와 타임아웃 설정
+- [x] practice 프로젝트를 Boot 4.2로 올리고 `RestClient.Builder` 빈과 `RestClientCustomizer`로 공통 헤더와 타임아웃 설정
 - [ ] VirtualThreadApiController의 FakeClient(현재 Thread.sleep)를 JSONPlaceholder 호출로 바꾸고, 각 호출을 `@HttpExchange` 인터페이스로 선언해 호출
 - [ ] 기존 RestTemplate 코드 한 곳을 RestClient로 변환하고 예외 처리(`onStatus`) 비교
 - [ ] `@RestClientTest`와 `MockRestServiceServer`로 클라이언트 단위 테스트 작성
