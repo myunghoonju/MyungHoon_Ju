@@ -213,6 +213,14 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
 
 - [ ] 전체 내용을 면접용으로 정리: GitOps 도입 이유, Push/Pull 하이브리드 구조, Canary 배포를 각각 1분 분량으로 말해보기
 
+## 확장: ECR push + ArgoCD 배포 (섹션 1~10 모두 완료 후)
+
+- [ ] AWS: ECR private 리포지토리 `product-service`, push 권한만 가진 IAM 사용자 액세스 키
+- [ ] Jenkins 이미지(`infra/Dockerfile`)에 AWS CLI v2(aarch64) 추가, 액세스 키를 Jenkins Credential로 등록
+- [ ] Jenkinsfile: ECR 로그인·tag·push, `kustomize edit set image product-service=<ECR 주소>/product-service:<빌드번호>`
+- [ ] 클러스터 pull 인증: 네임스페이스마다 `ecr-pull` Secret, Deployment에 `imagePullSecrets`. 토큰이 12시간 뒤 만료되므로 갱신 방법(실습 전 수동 / CronJob / ECR Public) 정하기
+- [ ] 확인: 새 빌드 배포 후 Pod 이벤트에서 ECR 주소로 pull한 기록 보기
+
 ## 개념 정리
 
 - **kubectl**: Kubernetes API Server에 REST 요청을 보내는 CLI. `~/.kube/config`의 current-context가 가리키는 클러스터로 요청한다. Mac의 아무 터미널(IntelliJ 터미널 포함)에서 실행한다.
