@@ -18,9 +18,11 @@ date: "2026-12-13"
   - 섹션 3 실습 완료: `product-service:local` 이미지 빌드, `<내계정>` 치환, 두 저장소에 초기 push
   - 실습 머신 변경: 저장소는 `~/Projects` 아래에 clone. 이 Mac에 Jenkins를 새로 설치함 (ArgoCD는 아직 없음)
   - 섹션 4 일부 완료: Credentials 등록, Job `product-service-pipeline` 생성, dev Push 배포 성공 (빌드 #3, #4)
-  - 처음부터 dev 배포까지의 방법과 겪은 오류를 [SETUP-GUIDE.md](https://github.com/myunghoonju/cicd-practice-lab/blob/main/SETUP-GUIDE.md)에 정리
+  - staging 승인 배포 성공 (빌드 #10, `release-mgr` 승인). Jenkinsfile의 `submitter`를 역할 이름 `release-managers`에서 사용자 ID `release-mgr`로 변경, Deploy 단계에 `rollout status` 추가
+  - Slack `#deploy` 채널로 빌드 결과 알림 연결
+  - 처음부터 staging 승인 배포까지의 방법과 겪은 오류를 [SETUP-GUIDE.md](https://github.com/myunghoonju/cicd-practice-lab/blob/main/SETUP-GUIDE.md)에 정리
 - 다음 할 일
-  1. 섹션 4: Jenkinsfile의 `Approval` 단계 주석 해제, `submitter` 값으로 `release-mgr`이 승인할 수 있는지 확인, staging 배포
+  1. 섹션 4: Jenkinsfile의 `Test` 단계 주석 해제
   2. 섹션 5 시작 전: 이 Mac에 `infra/argocd/install-argocd.sh`로 ArgoCD 설치
 - 막힌 부분: 없음
 
@@ -80,7 +82,7 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
 
 ## 새 머신에서 환경 재현
 
-단계별 입력값과 명령, 겪은 오류는 [SETUP-GUIDE.md](https://github.com/myunghoonju/cicd-practice-lab/blob/main/SETUP-GUIDE.md)에 있다 (섹션 2~4, dev 배포까지).
+단계별 입력값과 명령, 겪은 오류는 [SETUP-GUIDE.md](https://github.com/myunghoonju/cicd-practice-lab/blob/main/SETUP-GUIDE.md)에 있다 (섹션 2~4, staging 승인 배포까지).
 
 1. OrbStack 설치 → Settings > Kubernetes > Enable Kubernetes cluster, Use domain in kubeconfig 켜기
 2. `kubectl config use-context orbstack`, `kubectl get nodes`로 Ready 확인
@@ -161,12 +163,12 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
 - [x] Jenkins Credentials 등록 (`gitops-repo-cred`, kubeconfig)
 - [ ] Build → Test → Docker Build → Approval → Deploy 단계 이해
 - [x] `TARGET_ENV=dev` 배포 후 `product-service-dev` 네임스페이스에서 Pod 확인
-- [ ] RBAC: `dev1`은 승인 불가, `release-mgr`로 staging 승인
-- [ ] (선택) Slack 알림
+- [x] RBAC: `dev1`은 승인 불가, `release-mgr`로 staging 승인
+- [x] (선택) Slack 알림
 
 **완료 기준**
 
-- [ ] dev, staging에 Jenkins Push 배포 성공
+- [x] dev, staging에 Jenkins Push 배포 성공
 - [ ] Push 방식의 한계(클러스터 자격증명이 CI에 있음, drift 감지 불가)를 설명할 수 있다
 
 ## 섹션 5: ArgoCD로 Pull 기반 CD (17강, 2시간 3분)
