@@ -7,16 +7,21 @@ date: "2026-12-13"
 
 > 이어서 진행하는 사람이나 에이전트는 이 섹션부터 읽는다. 실습할 때마다 갱신한다.
 
-- 마지막 갱신: 2026-12-13
+- 마지막 갱신: 2026-12-23
 - 완료
   - OrbStack Kubernetes 활성화 (context `orbstack`, 노드 v1.36.5+orb1 Ready)
   - Jenkins 컨테이너에서 `https://k8s.orb.local:26443` 접속 확인 (API 서버 인증서 SAN에 `k8s.orb.local` 포함)
   - 학습 계획(이 문서) 작성
   - OrbStack "Use domain in kubeconfig" 켬. server 주소 `https://k8s.orb.local:26443`, Mac과 컨테이너 양쪽에서 `kubectl get nodes` 확인
-  - `cicd-practice-lab`의 Mac용 스크립트와 Jenkinsfile을 `--context orbstack`으로 변경, `docker-compose.yml`의 `extra_hosts` 제거 (Windows용 `*.ps1`, README, TROUBLESHOOTING은 강의 원문 비교용으로 유지. Jenkins credential ID `kubeconfig-docker-desktop`도 강의와 맞추려고 유지)
+  - `cicd-practice-lab`의 Mac용 스크립트와 Jenkinsfile을 `--context orbstack`으로 변경, `docker-compose.yml`의 `extra_hosts` 제거 (Windows용 `*.ps1`, README, TROUBLESHOOTING은 강의 원문 비교용으로 유지. Jenkins credential ID는 OrbStack에 맞춰 12-23에 `kubeconfig-docker-desktop`에서 `kubeconfig-orbstack`으로 변경)
   - 섹션 2 완료: Jenkins 기동, `verify.sh` 통과, ArgoCD 설치(Pod 7개 Running), ArgoCD admin 비밀번호를 admin123!로 변경, ArgoCD UI는 https://argocd-server.argocd.svc.cluster.local 로 접속, GitHub private 저장소 `product-service`, `product-service-manifests` 생성
+  - 섹션 3 실습 완료: `product-service:local` 이미지 빌드, `<내계정>` 치환, 두 저장소에 초기 push
+  - 실습 머신 변경: 저장소는 `~/Projects` 아래에 clone. 이 Mac에 Jenkins를 새로 설치함 (ArgoCD는 아직 없음)
+  - 섹션 4 일부 완료: Credentials 등록, Job `product-service-pipeline` 생성, dev Push 배포 성공 (빌드 #3, #4)
+  - 처음부터 dev 배포까지의 방법과 겪은 오류를 [SETUP-GUIDE.md](https://github.com/myunghoonju/cicd-practice-lab/blob/main/SETUP-GUIDE.md)에 정리
 - 다음 할 일
-  1. 섹션 3: `product-service` 이미지 빌드, `<내계정>`을 `myunghoonju`로 치환, 두 저장소에 초기 push
+  1. 섹션 4: Jenkinsfile의 `Approval` 단계 주석 해제, `submitter` 값으로 `release-mgr`이 승인할 수 있는지 확인, staging 배포
+  2. 섹션 5 시작 전: 이 Mac에 `infra/argocd/install-argocd.sh`로 ArgoCD 설치
 - 막힌 부분: 없음
 
 ## 개요
@@ -71,9 +76,11 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
 확인할 것:
 
 - [x] 도메인 옵션을 켠 뒤 kubeconfig의 server 주소와 포트: `https://k8s.orb.local:26443`
-- [ ] OrbStack Kubernetes가 `docker build`로 만든 로컬 이미지를 registry 없이 바로 쓰는지 (섹션 3, 4에서 `imagePullPolicy` 확인)
+- [x] OrbStack Kubernetes가 `docker build`로 만든 로컬 이미지를 registry 없이 바로 쓰는지: 사용함. `imagePullPolicy`는 `IfNotPresent`, Pod 이벤트에 `already present on machine`
 
 ## 새 머신에서 환경 재현
+
+단계별 입력값과 명령, 겪은 오류는 [SETUP-GUIDE.md](https://github.com/myunghoonju/cicd-practice-lab/blob/main/SETUP-GUIDE.md)에 있다 (섹션 2~4, dev 배포까지).
 
 1. OrbStack 설치 → Settings > Kubernetes > Enable Kubernetes cluster, Use domain in kubeconfig 켜기
 2. `kubectl config use-context orbstack`, `kubectl get nodes`로 Ready 확인
@@ -82,7 +89,7 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
 5. `bash argocd/install-argocd.sh`, 섹션 7 이후면 `bash argocd/install-argo-rollouts.sh`
 6. 직접 다시 만들어야 하는 것 (값은 기록하지 않음)
    - GitHub PAT: Fine-grained면 두 저장소 선택 + Contents Read and write, Classic이면 `repo` 스코프. 토큰 하나로 Jenkins와 ArgoCD 모두 사용
-   - Jenkins Credentials: `gitops-repo-cred` (GitHub 사용자명 + PAT), `kubeconfig-docker-desktop` (kubeconfig 파일). Pipeline SCM(`product-service`)에도 같은 사용자명 + PAT 필요
+   - Jenkins Credentials: `gitops-repo-cred` (GitHub 사용자명 + PAT), `kubeconfig-orbstack` (kubeconfig 파일). Pipeline SCM(`product-service`)에도 같은 사용자명 + PAT 필요
    - 저장소가 private이므로 ArgoCD Settings > Repositories에 `product-service-manifests` 등록 필수
    - ArgoCD admin 비밀번호를 UI에서 admin123!로 변경
 7. 이 문서의 "현재 상태 / 다음 할 일"에서 이어서 진행
@@ -138,11 +145,11 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
 ## 섹션 3: 실습 예제 서비스 준비 (9강, 55분)
 
 - [ ] 예제 서비스(상품 목록 API) 구조 파악
-- [ ] [실습 3-1] `product-service` Docker 이미지 빌드
+- [x] [실습 3-1] `product-service` Docker 이미지 빌드
 - [ ] Deployment/Service 매니페스트와 Kustomize base/overlays(dev, staging, production) 구조 이해
 - [ ] `kustomize build overlays/dev` 결과 확인
-- [ ] `<내계정>` 치환 (README의 sed 명령)
-- [ ] [실습 3-2] 두 저장소에 초기 커밋, push
+- [x] `<내계정>` 치환 (README의 sed 명령)
+- [x] [실습 3-2] 두 저장소에 초기 커밋, push
 
 **완료 기준**
 
@@ -150,10 +157,10 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
 
 ## 섹션 4: Jenkins로 Push 기반 CI/CD (16강, 1시간 45분)
 
-- [ ] Pipeline Job 생성, `product-service`를 SCM으로 연결
-- [ ] Jenkins Credentials 등록 (`gitops-repo-cred`, kubeconfig)
+- [x] Pipeline Job 생성, `product-service`를 SCM으로 연결
+- [x] Jenkins Credentials 등록 (`gitops-repo-cred`, kubeconfig)
 - [ ] Build → Test → Docker Build → Approval → Deploy 단계 이해
-- [ ] `TARGET_ENV=dev` 배포 후 `product-service-dev` 네임스페이스에서 Pod 확인
+- [x] `TARGET_ENV=dev` 배포 후 `product-service-dev` 네임스페이스에서 Pod 확인
 - [ ] RBAC: `dev1`은 승인 불가, `release-mgr`로 staging 승인
 - [ ] (선택) Slack 알림
 
@@ -177,6 +184,7 @@ GitHub PAT, kubeconfig 같은 실제 비밀 정보는 이 문서에 적지 않�
 
 ## 섹션 6: 하이브리드 파이프라인 (8강, 1시간 18분)
 
+- [ ] `overlays/prod` 내용 작성 (폴더와 Jenkinsfile의 환경 이름은 강의의 `production` 대신 `prod`를 쓴다)
 - [ ] Jenkinsfile의 `Update GitOps Repo (production - Pull)` 스테이지 주석 해제
 - [ ] `argocd/product-service-prod-app.yaml` 적용 (production은 수동 Sync)
 - [ ] `TARGET_ENV=production` 실행 → 매니페스트 저장소에 이미지 태그 커밋 → ArgoCD에서 수동 Sync
